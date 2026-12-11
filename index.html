@@ -1,0 +1,3386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08080a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Arya — Streaming Musik</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #08080a;
+      --bg-elevated: #111115;
+      --bg-card: #15151a;
+      --bg-pill: #1b1b21;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-glass: rgba(255, 255, 255, 0.14);
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #ffffff;
+      --accent-text: #09090b;
+      --ambient-rgb: 99, 102, 241;
+      --glass-enabled: 1;
+      --ambient-enabled: 1;
+      --title-scale: 1;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
+      overflow: hidden;
+    }
+
+    /* Ambient Top Glow & Silk Wave */
+    .ambient-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 300px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--ambient-enabled);
+      background:
+        radial-gradient(circle at 78% 12%, rgba(var(--ambient-rgb), 0.24) 0%, rgba(var(--ambient-rgb), 0.06) 42%, transparent 72%),
+        radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.06) 0%, transparent 55%);
+      transition: opacity 0.35s ease;
+    }
+
+    .silk-wave {
+      position: absolute;
+      top: -40px;
+      right: -30px;
+      width: 280px;
+      height: 220px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.32;
+    }
+
+    /* Header */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      padding: calc(12px + var(--safe-top)) 16px 10px;
+      background: rgba(8, 8, 10, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .icon-btn.active-badge::after {
+      content: '';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Collapsible Search Bar */
+    .header-search-wrap {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin-top 0.25s ease;
+    }
+
+    .header-search-wrap.open {
+      max-height: 54px;
+      opacity: 1;
+      margin-top: 10px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 21px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-glass);
+    }
+
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-input-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: var(--text-primary);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .clear-input-btn.visible {
+      display: flex;
+    }
+
+    /* Main Scroll Container (60fps smooth vertical scroll) */
+    .main-scroll {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
+      padding-bottom: calc(156px + var(--safe-bottom));
+    }
+
+    .main-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Category Pills */
+    .chips-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .chips-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      position: relative;
+      flex-shrink: 0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Views */
+    .view-section {
+      display: none;
+      animation: viewFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Section Headers */
+    .sec-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 10px;
+    }
+
+    .sec-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sec-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    /* Local Import Banner */
+    .local-banner {
+      margin: 10px 16px 4px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .local-banner-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .local-banner-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .local-banner-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .pill-action-btn {
+      position: relative;
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Spotlight Cards */
+    .spotlight-row {
+      display: flex;
+      gap: 12px;
+      padding: 4px 16px 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .spotlight-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .spotlight-card {
+      position: relative;
+      flex-shrink: 0;
+      width: 148px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 10px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+
+    .spotlight-card.playing {
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .spotlight-art-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 11px;
+      overflow: hidden;
+      background: #1f1f26;
+      margin-bottom: 9px;
+    }
+
+    .spotlight-art-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .source-tag {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(8, 8, 10, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fff;
+    }
+
+    .spotlight-title {
+      font-size: calc(13.5px * var(--title-scale));
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .spotlight-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Track List Rows */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      padding: 0 10px;
+    }
+
+    .track-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 8px;
+      border-radius: 14px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .track-row.playing {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .track-thumb {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #1c1c22;
+    }
+
+    .track-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .track-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .track-title {
+      font-size: calc(14.5px * var(--title-scale));
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+    }
+
+    .track-row.playing .track-title {
+      color: var(--accent);
+    }
+
+    .track-sub-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .explicit-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 3px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #e4e4e7;
+      font-size: 9.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .mini-badge {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .track-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .more-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .circle-play-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+
+    .track-row.playing .circle-play-btn {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* 3-bar Equalizer inside active play button */
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 14px;
+    }
+
+    .eq-bars span {
+      width: 3px;
+      height: 5px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: eqBounce 0.75s ease-in-out infinite alternate;
+    }
+
+    .eq-bars span:nth-child(2) {
+      animation-delay: 0.2s;
+      height: 12px;
+    }
+
+    .eq-bars span:nth-child(3) {
+      animation-delay: 0.4s;
+      height: 8px;
+    }
+
+    .eq-bars.paused span {
+      animation-play-state: paused;
+      height: 5px;
+    }
+
+    @keyframes eqBounce {
+      0% { height: 4px; }
+      100% { height: 14px; }
+    }
+
+    /* Liquid Glass Touch Spotlight & Ripple */
+    .glass-touch {
+      --gx: 50%;
+      --gy: 50%;
+    }
+
+    .glass-touch::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(120px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.18), transparent 70%);
+      transition: opacity 0.22s ease;
+    }
+
+    .glass-touch.is-pressed::before {
+      opacity: var(--glass-enabled);
+    }
+
+    .glass-touch.is-pressed {
+      transform: scale(0.982);
+    }
+
+    .glass-ripple {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 55%, transparent 72%);
+      transform: translate(-50%, -50%) scale(0);
+      animation: glassRippleAnim 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes glassRippleAnim {
+      to {
+        transform: translate(-50%, -50%) scale(2.6);
+        opacity: 0;
+      }
+    }
+
+    /* Skeleton Loader */
+    .skeleton-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 18px;
+    }
+
+    .skel-box {
+      background: linear-gradient(90deg, #16161c 25%, #22222b 50%, #16161c 75%);
+      background-size: 200% 100%;
+      animation: skelShimmer 1.3s infinite linear;
+      border-radius: 10px;
+    }
+
+    @keyframes skelShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Profil View */
+    .profile-card {
+      margin: 12px 16px;
+      padding: 18px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-glass);
+    }
+
+    .profile-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #202028;
+      border: 2px solid var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-edit-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .profile-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .profile-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .profile-bio {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .profile-edit-panel {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .profile-edit-panel.open {
+      display: flex;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .preset-avatars {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-av-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      background: #1e1e26;
+    }
+
+    .preset-av-btn.selected {
+      border-color: var(--accent);
+    }
+
+    .preset-av-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 16px;
+    }
+
+    .stat-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .stat-val {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .taste-card {
+      margin: 12px 16px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .taste-row {
+      margin-top: 10px;
+    }
+
+    .taste-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .taste-bar-bg {
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .taste-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+
+    /* Pengaturan View */
+    .settings-group {
+      margin: 12px 16px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .settings-group-title {
+      padding: 14px 16px 6px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .setting-item {
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+
+    .setting-item.col {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .setting-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .setting-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: 0.25s ease;
+    }
+
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      bottom: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+      background: var(--accent-text);
+    }
+
+    .seg-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .seg-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .theme-dots {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .theme-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .theme-dot.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+
+    .range-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-top: 6px;
+    }
+
+    /* Floating Frosted Mini-Player */
+    .mini-player {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(68px + var(--safe-bottom));
+      width: calc(100% - 20px);
+      max-width: 520px;
+      z-index: 30;
+      border-radius: 16px;
+      background: rgba(24, 24, 30, 0.86);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .mini-progress-track {
+      width: 100%;
+      height: 2.5px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .mini-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s linear;
+    }
+
+    .mini-content {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 12px;
+    }
+
+    .mini-art {
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #222;
+      flex-shrink: 0;
+    }
+
+    .mini-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-artist {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 100%;
+      max-width: 540px;
+      height: calc(62px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      z-index: 35;
+      background: rgba(10, 10, 13, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-item {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .nav-item.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .nav-item.active::after {
+      content: '';
+      width: 22px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--accent);
+      margin-top: 1px;
+    }
+
+    /* Full-Screen Now Playing Sheet */
+    .now-playing-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      max-width: 540px;
+      margin: 0 auto;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(var(--ambient-rgb), 0.34) 0%, rgba(10, 10, 14, 0.96) 58%),
+        #08080a;
+      display: flex;
+      flex-direction: column;
+      padding: calc(12px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .now-playing-sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-drag-bar {
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      margin: 0 auto 12px;
+      flex-shrink: 0;
+    }
+
+    .np-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .np-mode-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px;
+      border-radius: 14px;
+    }
+
+    .np-mode-btn {
+      padding: 6px 14px;
+      border-radius: 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .np-mode-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .np-art-container {
+      width: 100%;
+      max-width: 310px;
+      aspect-ratio: 1 / 1;
+      margin: 8px auto 18px;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .np-art-container.is-playing {
+      transform: scale(1.03);
+    }
+
+    .np-art-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 16-Bar Live Visualizer */
+    .visualizer-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      height: 26px;
+      margin-bottom: 14px;
+    }
+
+    .vis-bar {
+      width: 4px;
+      height: 4px;
+      border-radius: 3px;
+      background: var(--accent);
+      opacity: 0.78;
+      transition: height 0.09s ease;
+    }
+
+    .np-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .np-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .np-artist {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scrubber-wrap {
+      margin-bottom: 18px;
+    }
+
+    .scrubber-input {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+    }
+
+    .np-main-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 0 18px;
+    }
+
+    .np-big-play {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .np-quick-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Action Bottom Sheet (3-dot menu) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .action-sheet {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 22px 22px 0 0;
+      background: #141419;
+      border-top: 1px solid var(--border-glass);
+      padding: 14px 16px calc(22px + var(--safe-bottom));
+      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .action-item {
+      width: 100%;
+      padding: 13px 12px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .action-item:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(144px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 95;
+      padding: 10px 16px;
+      border-radius: 99px;
+      background: rgba(28, 28, 35, 0.94);
+      border: 1px solid var(--border-glass);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: 90%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="ambient-backdrop"></div>
+    <svg class="silk-wave" viewBox="0 0 300 240" fill="none" aria-hidden="true">
+      <path d="M40 -20 C120 40, 160 150, 320 110 L320 -20 Z" fill="url(#silkGrad)" />
+      <defs>
+        <linearGradient id="silkGrad" x1="40" y1="0" x2="300" y2="160" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-wrap">
+          <div class="brand-logo">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+          </div>
+          <h1 class="brand-title">Arya</h1>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn glass-touch" id="btnHeaderSearch" aria-label="Cari lagu">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </button>
+          <button class="icon-btn glass-touch" id="btnHeaderSettings" aria-label="Pengaturan">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-search-wrap" id="headerSearchWrap">
+        <div class="search-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input type="text" id="headerSearchInput" placeholder="Cari lagu, DJ remix, atau artis..." autocomplete="off" />
+          <button class="clear-input-btn" id="btnClearHeaderSearch" aria-label="Hapus">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-scroll" id="mainScroll">
+      <!-- VIEW 1: BERANDA -->
+      <section class="view-section active" id="viewBeranda">
+        <div class="chips-row" id="moodChips">
+          <button class="chip glass-touch active" data-mood="Semua">Semua</button>
+          <button class="chip glass-touch" data-mood="Sedih">Sedih</button>
+          <button class="chip glass-touch" data-mood="Senang">Senang</button>
+          <button class="chip glass-touch" data-mood="Mengisi Energi">Mengisi Energi</button>
+          <button class="chip glass-touch" data-mood="Santai">Santai</button>
+          <button class="chip glass-touch" data-mood="Remix">Remix</button>
+        </div>
+
+        <div class="local-banner">
+          <div class="local-banner-info">
+            <span class="local-banner-title">Putar MP3 / M4A dari Memori HP</span>
+            <span class="local-banner-sub" id="localCountText">Simpan lagu offline tanpa batas durasi</span>
+          </div>
+          <button class="pill-action-btn glass-touch" id="btnImportHome">+ Tambah Lagu</button>
+        </div>
+
+        <div class="sec-header">
+          <h2 class="sec-title">Pilihan Hari Ini</h2>
+        </div>
+        <div class="spotlight-row" id="spotlightRow"></div>
+
+        <div class="sec-header">
+          <h2 class="sec-title">Cover dan remix</h2>
+          <button class="sec-link" data-seeall="remix">Lihat semua &rsaquo;</button>
+        </div>
+        <div class="track-list" id="remixList"></div>
+
+        <div class="sec-header">
+          <h2 class="sec-title">Mix lagu</h2>
+          <button class="sec-link" data-seeall="mix">Lihat semua &rsaquo;</button>
+        </div>
+        <div class="track-list" id="mixList"></div>
+      </section>
+
+      <!-- VIEW 2: TELUSURI -->
+      <section class="view-section" id="viewTelusuri">
+        <div style="padding: 12px 16px 6px;">
+          <div class="search-box">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="text" id="exploreSearchInput" placeholder="Ketik judul lagu atau penyanyi..." autocomplete="off" />
+            <button class="clear-input-btn" id="btnClearExploreSearch" aria-label="Hapus">✕</button>
+          </div>
+        </div>
+        <div class="chips-row" id="quickSearchChips">
+          <button class="chip glass-touch" data-q="DJ Remix Viral">DJ Remix Viral</button>
+          <button class="chip glass-touch" data-q="Pop Indonesia">Pop Indonesia</button>
+          <button class="chip glass-touch" data-q="Jedag Jedug Bass">Jedag Jedug</button>
+          <button class="chip glass-touch" data-q="Akustik Santai">Akustik Santai</button>
+          <button class="chip glass-touch" data-q="Phonk Remix">Phonk</button>
+        </div>
+        <div class="sec-header">
+          <h2 class="sec-title" id="exploreResultHeading">Rekomendasi Populer</h2>
+        </div>
+        <div class="track-list" id="exploreList"></div>
+      </section>
+
+      <!-- VIEW 3: KOLEKSI -->
+      <section class="view-section" id="viewKoleksi">
+        <div class="sec-header">
+          <h2 class="sec-title">Koleksi Musik</h2>
+          <button class="pill-action-btn glass-touch" id="btnImportCollection">+ Tambah Lagu dari HP</button>
+        </div>
+        <div class="chips-row" id="libraryFilterChips">
+          <button class="chip glass-touch active" data-lib="all">Semua</button>
+          <button class="chip glass-touch" data-lib="liked">Disukai</button>
+          <button class="chip glass-touch" data-lib="local">Lagu dari HP</button>
+        </div>
+        <div class="track-list" id="libraryList" style="margin-top: 6px;"></div>
+      </section>
+
+      <!-- VIEW 4: PROFIL -->
+      <section class="view-section" id="viewProfil">
+        <div class="profile-card">
+          <div class="profile-top">
+            <div class="avatar-wrap" id="avatarTrigger" title="Ubah foto profil">
+              <img id="profileAvatarImg" src="" alt="Avatar" />
+              <span class="avatar-edit-badge">&#9998;</span>
+            </div>
+            <div class="profile-info">
+              <div class="profile-name" id="profileDisplayName">Pendengar Arya</div>
+              <div class="profile-bio" id="profileDisplayBio">Menikmati alunan musik &amp; remix setiap hari.</div>
+            </div>
+            <button class="seg-btn" id="btnToggleEditProfile">Edit</button>
+          </div>
+
+          <div class="profile-edit-panel" id="profileEditPanel">
+            <input type="text" class="field-input" id="inputProfileName" placeholder="Nama tampilan..." maxlength="28" />
+            <input type="text" class="field-input" id="inputProfileBio" placeholder="Bio singkat..." maxlength="72" />
+            <div style="font-size:12px; color:var(--text-secondary);">Pilih Avatar atau Unggah Foto:</div>
+            <div class="preset-avatars" id="presetAvatarsRow"></div>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <button class="seg-btn" id="btnUploadAvatarPhoto">Pilih dari Galeri</button>
+              <button class="pill-action-btn" id="btnSaveProfile" style="margin-left:auto;">Simpan Profil</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statPlays">0</div>
+            <div class="stat-lbl">Lagu Diputar</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statMinutes">0</div>
+            <div class="stat-lbl">Menit Mendengar</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statLiked">0</div>
+            <div class="stat-lbl">Lagu Disukai</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statLocal">0</div>
+            <div class="stat-lbl">File Lokal HP</div>
+          </div>
+        </div>
+
+        <div class="taste-card">
+          <div style="font-family:'Outfit',sans-serif; font-weight:700; font-size:15px;">Statistik Sumber Musik</div>
+          <div class="taste-row">
+            <div class="taste-label-row"><span>DJ Remix &amp; Elektronik (FULL)</span><span id="pctRemix">0%</span></div>
+            <div class="taste-bar-bg"><div class="taste-bar-fill" id="barRemix" style="width:0%"></div></div>
+          </div>
+          <div class="taste-row">
+            <div class="taste-label-row"><span>Pop &amp; Katalog Resmi</span><span id="pctPop">0%</span></div>
+            <div class="taste-bar-bg"><div class="taste-bar-fill" id="barPop" style="width:0%"></div></div>
+          </div>
+          <div class="taste-row">
+            <div class="taste-label-row"><span>Koleksi Offline HP</span><span id="pctLocal">0%</span></div>
+            <div class="taste-bar-bg"><div class="taste-bar-fill" id="barLocal" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="sec-header">
+          <h2 class="sec-title">Terakhir Diputar</h2>
+        </div>
+        <div class="track-list" id="recentHistoryList"></div>
+      </section>
+
+      <!-- VIEW 5: PENGATURAN (Terpisah dari Profil) -->
+      <section class="view-section" id="viewPengaturan">
+        <div class="sec-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="icon-btn" id="btnBackFromSettings" aria-label="Kembali">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <h2 class="sec-title">Pengaturan</h2>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Gaya Audio &amp; Pemutaran</div>
+          <div class="setting-item col">
+            <div class="setting-text">
+              <div class="setting-title">Kecepatan &amp; Gaya Putar</div>
+              <div class="setting-desc">Ubah tempo lagu menjadi Slowed atau Nightcore</div>
+            </div>
+            <div class="seg-pills" id="speedPills">
+              <button class="seg-btn" data-speed="0.85">0.85x Slowed</button>
+              <button class="seg-btn active" data-speed="1">1.0x Normal</button>
+              <button class="seg-btn" data-speed="1.15">1.15x Fast</button>
+              <button class="seg-btn" data-speed="1.25">1.25x Nightcore</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <div class="setting-title">Pertahankan Nada Vokal</div>
+              <div class="setting-desc">Jaga pitch suara tetap natural saat tempo diubah</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkPreservePitch" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item col">
+            <div style="display:flex; justify-content:space-between;">
+              <span class="setting-title">Volume Pemutar</span>
+              <span class="setting-desc" id="volLabel">100%</span>
+            </div>
+            <input type="range" class="range-slider" id="rangeVolume" min="10" max="100" value="100" />
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <div class="setting-title">Putar Otomatis Lagu Berikutnya</div>
+              <div class="setting-desc">Lanjut ke antrean berikutnya saat lagu selesai</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkAutoNext" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item col">
+            <div class="setting-text">
+              <div class="setting-title">Pengatur Waktu Tidur (Sleep Timer)</div>
+              <div class="setting-desc" id="sleepStatusDesc">Nonaktif</div>
+            </div>
+            <div class="seg-pills" id="sleepPills">
+              <button class="seg-btn active" data-sleep="0">Mati</button>
+              <button class="seg-btn" data-sleep="10">10m</button>
+              <button class="seg-btn" data-sleep="20">20m</button>
+              <button class="seg-btn" data-sleep="30">30m</button>
+              <button class="seg-btn" data-sleep="60">60m</button>
+              <button class="seg-btn" data-sleep="-1">Akhir Lagu</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <div class="setting-title">Layar Tetap Menyala</div>
+              <div class="setting-desc">Cegah layar tidur saat memutar musik</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkWakeLock" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Tampilan &amp; Personalisasi</div>
+          <div class="setting-item col">
+            <div class="setting-text">
+              <div class="setting-title">Warna Aksen Aplikasi</div>
+            </div>
+            <div class="theme-dots" id="themeDots">
+              <button class="theme-dot active" data-accent="#ffffff" data-atext="#09090b" style="background:#ffffff" title="Putih"></button>
+              <button class="theme-dot" data-accent="#10b981" data-atext="#052e16" style="background:#10b981" title="Emerald"></button>
+              <button class="theme-dot" data-accent="#8b5cf6" data-atext="#ffffff" style="background:#8b5cf6" title="Violet"></button>
+              <button class="theme-dot" data-accent="#f59e0b" data-atext="#09090b" style="background:#f59e0b" title="Amber"></button>
+              <button class="theme-dot" data-accent="#06b6d4" data-atext="#083344" style="background:#06b6d4" title="Cyan"></button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <div class="setting-title">Efek Sentuhan Kaca (Liquid Glass)</div>
+              <div class="setting-desc">Kilau kaca interaktif saat kartu disentuh</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkGlassEffect" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <div class="setting-title">Cahaya Sampul Dinamis</div>
+              <div class="setting-desc">Sesuaikan pendar warna latar dengan sampul lagu</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkAmbientGlow" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item col">
+            <div class="setting-text">
+              <div class="setting-title">Ukuran Teks Judul Lagu</div>
+            </div>
+            <div class="seg-pills" id="fontScalePills">
+              <button class="seg-btn" data-fscale="0.92">Kompak</button>
+              <button class="seg-btn active" data-fscale="1">Normal</button>
+              <button class="seg-btn" data-fscale="1.1">Besar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Sumber Musik &amp; API</div>
+          <div class="setting-item col">
+            <div class="setting-text">
+              <div class="setting-title">URL Server API Kustom (Opsional)</div>
+              <div class="setting-desc">Tempel URL API Anda nanti jika ingin menghubungkan server sendiri</div>
+            </div>
+            <input type="url" class="field-input" id="inputCustomApiUrl" placeholder="https://api-anda.example.com" style="margin-top:6px;" />
+          </div>
+          <div class="setting-item col">
+            <div class="setting-text">
+              <div class="setting-title">Kunci API YouTube Data v3 (Opsional)</div>
+              <div class="setting-desc">Opsional untuk pencarian katalog tambahan</div>
+            </div>
+            <input type="password" class="field-input" id="inputYoutubeApiKey" placeholder="AIzaSy..." style="margin-top:6px;" />
+          </div>
+          <div class="setting-item">
+            <div class="setting-text">
+              <div class="setting-title">Sembunyikan Lagu Eksplisit [E]</div>
+              <div class="setting-desc">Filter lagu berlabel konten dewasa</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkHideExplicit" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-item col">
+            <div class="setting-title">Cadangan Data &amp; Reset</div>
+            <div class="seg-pills" style="margin-top:8px;">
+              <button class="seg-btn" id="btnExportBackup">Ekspor JSON</button>
+              <button class="seg-btn" id="btnImportBackup">Impor JSON</button>
+              <button class="seg-btn" id="btnResetSettings" style="color:#f87171;">Reset Default</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Frosted Mini-Player -->
+    <div class="mini-player" id="miniPlayer">
+      <div class="mini-progress-track">
+        <div class="mini-progress-fill" id="miniProgressFill"></div>
+      </div>
+      <div class="mini-content">
+        <img class="mini-art" id="miniArt" src="" alt="Cover" />
+        <div class="mini-info">
+          <div class="mini-title" id="miniTitle">Pilih lagu untuk diputar</div>
+          <div class="mini-artist" id="miniArtist">Arya Music</div>
+        </div>
+        <div class="mini-actions">
+          <button class="icon-btn" id="btnMiniLike" aria-label="Sukai">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+          </button>
+          <div class="mini-divider"></div>
+          <button class="icon-btn" id="btnMiniPlayPause" aria-label="Putar atau Jeda">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item glass-touch active" data-tab="Beranda">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5L12 3z" />
+        </svg>
+        <span>Beranda</span>
+      </button>
+      <button class="nav-item glass-touch" data-tab="Telusuri">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" />
+        </svg>
+        <span>Telusuri</span>
+      </button>
+      <button class="nav-item glass-touch" data-tab="Koleksi">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="6" y1="5" x2="6" y2="19" />
+          <line x1="11" y1="5" x2="11" y2="19" />
+          <line x1="16" y1="5" x2="19" y2="19" />
+        </svg>
+        <span>Koleksi</span>
+      </button>
+      <button class="nav-item glass-touch" data-tab="Profil">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c1.8-4 14.2-4 16 0" />
+        </svg>
+        <span>Profil</span>
+      </button>
+    </nav>
+
+    <!-- Full-Screen Now Playing Sheet -->
+    <div class="now-playing-sheet" id="nowPlayingSheet">
+      <div class="sheet-drag-bar"></div>
+      <div class="np-top-bar">
+        <button class="icon-btn" id="btnCloseNowPlaying" aria-label="Tutup">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+        <div class="np-mode-tabs">
+          <button class="np-mode-btn active" data-npmode="player">Pemutar</button>
+          <button class="np-mode-btn" data-npmode="queue">Antrean</button>
+        </div>
+        <button class="icon-btn" id="btnNpMore" aria-label="Opsi lagu">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="npPlayerPane">
+        <div class="np-art-container" id="npArtBox">
+          <img id="npArtImg" src="" alt="Album Art" />
+        </div>
+
+        <div class="visualizer-row" id="visualizerRow"></div>
+
+        <div class="np-meta-row">
+          <div style="min-width:0; flex:1;">
+            <div class="np-title" id="npTitle">Belum ada lagu</div>
+            <div class="np-artist" id="npArtist">Arya Music</div>
+          </div>
+          <button class="icon-btn" id="btnNpLike" aria-label="Sukai lagu">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="scrubber-wrap">
+          <input type="range" class="scrubber-input" id="npScrubber" min="0" max="1000" value="0" />
+          <div class="time-row">
+            <span id="npCurrentTime">0:00</span>
+            <span id="npDuration">0:00</span>
+          </div>
+        </div>
+
+        <div class="np-main-controls">
+          <button class="icon-btn" id="btnShuffle" aria-label="Acak">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polyline points="16 3 21 3 21 8" />
+              <line x1="4" y1="20" x2="21" y2="3" />
+              <polyline points="21 16 21 21 16 21" />
+              <line x1="15" y1="15" x2="21" y2="21" />
+              <line x1="4" y1="4" x2="9" y2="9" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnPrev" aria-label="Sebelumnya">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="19 20 9 12 19 4 19 20" />
+              <rect x="5" y="4" width="2.5" height="16" rx="1" />
+            </svg>
+          </button>
+          <button class="np-big-play" id="btnNpBigPlay" aria-label="Putar atau Jeda">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnNext" aria-label="Berikutnya">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 4 15 12 5 20 5 4" />
+              <rect x="16.5" y="4" width="2.5" height="16" rx="1" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnRepeat" aria-label="Ulangi">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="np-quick-pills">
+          <button class="seg-btn" id="btnNpQuickSpeed">Tempo: 1.0x</button>
+          <button class="seg-btn" id="btnNpQuickSleep">Timer: Mati</button>
+        </div>
+      </div>
+
+      <div id="npQueuePane" style="display:none;">
+        <div class="sec-header" style="padding-left:0; padding-right:0;">
+          <h3 class="sec-title" style="font-size:17px;">Antrean Pemutaran</h3>
+          <span style="font-size:12px; color:var(--text-secondary);" id="queueCountLabel">0 lagu</span>
+        </div>
+        <div class="track-list" id="queueList" style="padding:0;"></div>
+      </div>
+    </div>
+
+    <!-- 3-Dot Track Menu Modal -->
+    <div class="modal-backdrop" id="trackMenuModal">
+      <div class="action-sheet">
+        <div class="sheet-drag-bar"></div>
+        <div style="padding: 4px 12px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 6px;">
+          <div id="menuTrackTitle" style="font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Judul Lagu</div>
+          <div id="menuTrackArtist" style="font-size:12.5px; color:var(--text-secondary);">Artis</div>
+        </div>
+        <button class="action-item" id="actPlayNow">&#9654;&nbsp; Putar Sekarang</button>
+        <button class="action-item" id="actPlayNext">&#9197;&nbsp; Putar Berikutnya</button>
+        <button class="action-item" id="actAddQueue">&#43;&nbsp; Tambahkan ke Antrean</button>
+        <button class="action-item" id="actToggleLike">&#9829;&nbsp; Sukai / Hapus dari Disukai</button>
+        <button class="action-item" id="actDeleteLocal" style="color:#f87171; display:none;">&#128465;&nbsp; Hapus dari Lagu HP</button>
+      </div>
+    </div>
+
+    <!-- Hidden File Inputs & HTML5 Audio Engine -->
+    <input type="file" id="audioFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden />
+    <input type="file" id="avatarFileInput" accept="image/*" hidden />
+    <input type="file" id="backupFileInput" accept=".json,application/json" hidden />
+    <audio id="audioPlayer" preload="metadata"></audio>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       KONFIGURASI API MUSIK ARYA (SILAKAN TAMBAHKAN / UBAH API ANDA DI SINI)
+       ==========================================================================
+       1. customServerUrl : Isi URL server API Anda (contoh: "https://server-anda.hf.space")
+                            jika ingin memakai endpoint /search?q=... & /stream?video_id=...
+       2. youtubeApiKey   : Isi Kunci YouTube Data API v3 Anda (opsional, juga bisa diisi
+                            langsung dari menu Pengaturan di dalam aplikasi).
+       3. enableBuiltInFallback : Biarkan true agar katalog bawaan (Audius + iTunes + MP3 Lokal HP)
+                                  tetap aktif otomatis selama customServerUrl masih kosong.
+       ========================================================================== */
+    const ARYA_API_CONFIG = {
+      customServerUrl: "",       // <-- TEMPEL URL SERVER API ANDA DI SINI NANTI
+      searchEndpoint: "/search", // <-- Endpoint pencarian: GET {customServerUrl}/search?q={query}
+      streamEndpoint: "/stream", // <-- Endpoint stream audio: GET {customServerUrl}/stream?video_id={id}
+      youtubeApiKey: "",         // <-- (Opsional) Tempel YouTube Data API v3 Key di sini
+      enableBuiltInFallback: true
+    };
+
+    // Anti-Copy & Context Menu Guard
+    ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(evt => {
+      document.addEventListener(evt, e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault();
+      });
+    });
+
+    // Procedural Artwork SVG Generator
+    function makeArtSVG(seedText, c1, c2) {
+      const label = (seedText || 'AR').slice(0, 2).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="300" fill="url(#g)"/>
+        <circle cx="220" cy="80" r="95" fill="rgba(255,255,255,0.08)"/>
+        <circle cx="80" cy="230" r="110" fill="rgba(0,0,0,0.22)"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="sans-serif" font-weight="700" font-size="76">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const PRESET_AVATARS = [
+      makeArtSVG('AR', '#312e81', '#09090b'),
+      makeArtSVG('DJ', '#065f46', '#09090b'),
+      makeArtSVG('MX', '#701a75', '#09090b'),
+      makeArtSVG('VN', '#9a3412', '#09090b'),
+      makeArtSVG('LO', '#155e75', '#09090b'),
+      makeArtSVG('ST', '#3f3f46', '#09090b')
+    ];
+
+    // Default Settings & Profile State
+    const DEFAULT_SETTINGS = {
+      speed: 1,
+      preservePitch: true,
+      volume: 100,
+      autoNext: true,
+      sleepMinutes: 0,
+      wakeLock: false,
+      accent: '#ffffff',
+      accentText: '#09090b',
+      glassEffect: true,
+      ambientGlow: true,
+      fontScale: 1,
+      customApiUrl: ARYA_API_CONFIG.customServerUrl || '',
+      youtubeApiKey: ARYA_API_CONFIG.youtubeApiKey || '',
+      hideExplicit: false
+    };
+
+    const DEFAULT_PROFILE = {
+      name: 'Pendengar Arya',
+      bio: 'Menikmati alunan musik & remix setiap hari.',
+      avatar: PRESET_AVATARS[0]
+    };
+
+    let settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('arya_settings_v2') || '{}'));
+    let profile = Object.assign({}, DEFAULT_PROFILE, JSON.parse(localStorage.getItem('arya_profile_v2') || '{}'));
+    let stats = Object.assign({ plays: 0, seconds: 0, remixPlays: 0, popPlays: 0, localPlays: 0 }, JSON.parse(localStorage.getItem('arya_stats_v2') || '{}'));
+    let likedTracks = JSON.parse(localStorage.getItem('arya_liked_v2') || '[]');
+    let recentTracks = JSON.parse(localStorage.getItem('arya_recent_v2') || '[]');
+
+    // App Runtime State
+    let localTracks = [];
+    let homeRemixTracks = [];
+    let homeMixTracks = [];
+    let currentQueue = [];
+    let currentIndex = -1;
+    let currentTrack = null;
+    let isPlaying = false;
+    let isShuffle = false;
+    let repeatMode = 'off'; // off | all | one
+    let activeTab = 'Beranda';
+    let previousTab = 'Beranda';
+    let activeMood = 'Semua';
+    let activeLibFilter = 'all';
+    let menuTargetTrack = null;
+    let audiusHost = 'https://discoveryprovider.audius.co';
+    let sleepTimerId = null;
+    let sleepEndTimestamp = 0;
+    let stopAfterCurrent = false;
+    let wakeLockSentinel = null;
+
+    const audio = document.getElementById('audioPlayer');
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // Apply Settings to UI & Audio
+    function applySettings() {
+      document.documentElement.style.setProperty('--accent', settings.accent);
+      document.documentElement.style.setProperty('--accent-text', settings.accentText);
+      document.documentElement.style.setProperty('--glass-enabled', settings.glassEffect ? '1' : '0');
+      document.documentElement.style.setProperty('--ambient-enabled', settings.ambientGlow ? '1' : '0');
+      document.documentElement.style.setProperty('--title-scale', String(settings.fontScale));
+
+      audio.volume = Math.max(0.1, Math.min(1, settings.volume / 100));
+      audio.playbackRate = settings.speed;
+      if ('preservesPitch' in audio) audio.preservesPitch = settings.preservePitch;
+      if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = settings.preservePitch;
+
+      // Sync Settings Controls
+      document.querySelectorAll('#speedPills .seg-btn').forEach(b => {
+        b.classList.toggle('active', parseFloat(b.dataset.speed) === settings.speed);
+      });
+      document.getElementById('btnNpQuickSpeed').textContent = `Tempo: ${settings.speed}x`;
+      document.getElementById('chkPreservePitch').checked = settings.preservePitch;
+      document.getElementById('rangeVolume').value = settings.volume;
+      document.getElementById('volLabel').textContent = `${settings.volume}%`;
+      document.getElementById('chkAutoNext').checked = settings.autoNext;
+      document.getElementById('chkWakeLock').checked = settings.wakeLock;
+      document.getElementById('chkGlassEffect').checked = settings.glassEffect;
+      document.getElementById('chkAmbientGlow').checked = settings.ambientGlow;
+      document.getElementById('chkHideExplicit').checked = settings.hideExplicit;
+      document.getElementById('inputCustomApiUrl').value = settings.customApiUrl || '';
+      document.getElementById('inputYoutubeApiKey').value = settings.youtubeApiKey || '';
+
+      document.querySelectorAll('#themeDots .theme-dot').forEach(d => {
+        d.classList.toggle('active', d.dataset.accent.toLowerCase() === settings.accent.toLowerCase());
+      });
+      document.querySelectorAll('#fontScalePills .seg-btn').forEach(b => {
+        b.classList.toggle('active', parseFloat(b.dataset.fscale) === settings.fontScale);
+      });
+
+      const hasApiConfigured = Boolean((settings.customApiUrl || ARYA_API_CONFIG.customServerUrl || settings.youtubeApiKey || ARYA_API_CONFIG.youtubeApiKey).trim());
+      document.getElementById('btnHeaderSettings').classList.toggle('active-badge', hasApiConfigured);
+
+      localStorage.setItem('arya_settings_v2', JSON.stringify(settings));
+    }
+
+    // Wake Lock Helper
+    async function syncWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (settings.wakeLock && isPlaying) {
+          if (!wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+          }
+        } else if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch (_) {}
+    }
+
+    // Sleep Timer Logic
+    function setSleepTimer(minutes) {
+      clearInterval(sleepTimerId);
+      sleepTimerId = null;
+      stopAfterCurrent = false;
+      settings.sleepMinutes = minutes;
+
+      document.querySelectorAll('#sleepPills .seg-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.sleep, 10) === minutes);
+      });
+
+      const desc = document.getElementById('sleepStatusDesc');
+      const quickBtn = document.getElementById('btnNpQuickSleep');
+
+      if (minutes === 0) {
+        desc.textContent = 'Nonaktif';
+        quickBtn.textContent = 'Timer: Mati';
+      } else if (minutes === -1) {
+        stopAfterCurrent = true;
+        desc.textContent = 'Berhenti setelah lagu ini selesai';
+        quickBtn.textContent = 'Timer: Akhir Lagu';
+        showToast('Pemutar akan berhenti di akhir lagu');
+      } else {
+        sleepEndTimestamp = Date.now() + minutes * 60000;
+        desc.textContent = `Aktif (${minutes} menit tersisa)`;
+        quickBtn.textContent = `Timer: ${minutes}m`;
+        showToast(`Sleep timer diatur ${minutes} menit`);
+        sleepTimerId = setInterval(() => {
+          const rem = Math.max(0, Math.ceil((sleepEndTimestamp - Date.now()) / 60000));
+          if (Date.now() >= sleepEndTimestamp) {
+            clearInterval(sleepTimerId);
+            sleepTimerId = null;
+            audio.pause();
+            setSleepTimer(0);
+            showToast('Sleep timer selesai. Pemutaran dijeda.');
+          } else {
+            desc.textContent = `Aktif (${rem} menit tersisa)`;
+            quickBtn.textContent = `Timer: ${rem}m`;
+          }
+        }, 5000);
+      }
+      applySettings();
+    }
+
+    // IndexedDB for Local Phone MP3/M4A Storage
+    const DB_NAME = 'AryaLocalMusicDB';
+    const STORE_NAME = 'tracks';
+    let dbPromise = null;
+
+    function openMusicDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+
+    async function loadLocalTracksFromDB() {
+      try {
+        const db = await openMusicDB();
+        return await new Promise(resolve => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const rows = req.result || [];
+            localTracks = rows.map(item => ({
+              id: item.id,
+              title: item.title,
+              artist: item.artist || 'File Lokal HP',
+              artwork: item.artwork || makeArtSVG(item.title, '#1e293b', '#09090b'),
+              streamUrl: URL.createObjectURL(item.blob),
+              source: 'LOKAL',
+              explicit: false,
+              views: 'Offline HP',
+              mood: 'Remix'
+            }));
+            document.getElementById('localCountText').textContent =
+              localTracks.length > 0
+                ? `${localTracks.length} lagu tersimpan offline di perangkat`
+                : 'Simpan lagu offline tanpa batas durasi';
+            updateStatsUI();
+            resolve(localTracks);
+          };
+          req.onerror = () => resolve([]);
+        });
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function saveLocalFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const db = await openMusicDB();
+      let added = 0;
+      for (const file of fileList) {
+        const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const parts = cleanName.split(' - ');
+        const artist = parts.length > 1 ? parts[0].trim() : 'Lagu dari HP';
+        const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : cleanName;
+        const id = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const record = {
+          id,
+          title,
+          artist,
+          artwork: makeArtSVG(title, '#0f766e', '#09090b'),
+          blob: file
+        };
+        await new Promise(res => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(record);
+          tx.oncomplete = () => { added++; res(); };
+          tx.onerror = () => res();
+        });
+      }
+      await loadLocalTracksFromDB();
+      renderHome();
+      renderLibrary();
+      showToast(`${added} lagu berhasil ditambahkan dari HP`);
+    }
+
+    async function deleteLocalTrack(id) {
+      const db = await openMusicDB();
+      await new Promise(res => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => res();
+      });
+      await loadLocalTracksFromDB();
+      renderHome();
+      renderLibrary();
+      showToast('Lagu lokal dihapus');
+    }
+
+    // Dynamic Ambient Color Extraction
+    function updateAmbientFromImage(url) {
+      if (!settings.ambientGlow || !url) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 16;
+          canvas.height = 16;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const data = ctx.getImageData(0, 0, 16, 16).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 16) {
+            r += data[i];
+            g += data[i + 1];
+            b += data[i + 2];
+            count++;
+          }
+          r = Math.min(220, Math.max(40, Math.round(r / count)));
+          g = Math.min(220, Math.max(40, Math.round(g / count)));
+          b = Math.min(240, Math.max(60, Math.round(b / count)));
+          document.documentElement.style.setProperty('--ambient-rgb', `${r}, ${g}, ${b}`);
+        } catch (_) {}
+      };
+      img.src = url;
+    }
+
+    // =========================================================================
+    // MULTI-SOURCE MUSIC FETCHERS + CUSTOM API HOOK
+    // =========================================================================
+    function getActiveCustomServer() {
+      return (settings.customApiUrl || ARYA_API_CONFIG.customServerUrl || '').trim().replace(/\/+$/, '');
+    }
+
+    async function fetchFromCustomServer(query) {
+      const base = getActiveCustomServer();
+      if (!base) return [];
+      try {
+        const res = await fetch(`${base}${ARYA_API_CONFIG.searchEndpoint}?q=${encodeURIComponent(query)}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const items = Array.isArray(data) ? data : (data.results || data.tracks || data.items || []);
+        return items.map((item, idx) => ({
+          id: String(item.video_id || item.id || ('custom_' + idx)),
+          videoId: item.video_id || item.id || '',
+          title: item.title || 'Tanpa Judul',
+          artist: item.artist || item.author || item.channel || 'Artis',
+          artwork: item.thumbnail || item.artwork || makeArtSVG(item.title, '#312e81', '#09090b'),
+          streamUrl: item.stream_url || item.url || '',
+          needsResolve: !item.stream_url && Boolean(item.video_id || item.id),
+          source: 'FULL',
+          explicit: Boolean(item.explicit),
+          views: item.views || 'Full Audio',
+          mood: 'Remix'
+        }));
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function resolveCustomStream(track) {
+      const base = getActiveCustomServer();
+      if (!base || !track.videoId) return track.streamUrl;
+      const res = await fetch(`${base}${ARYA_API_CONFIG.streamEndpoint}?video_id=${encodeURIComponent(track.videoId)}`);
+      if (!res.ok) throw new Error('Stream gagal');
+      const data = await res.json();
+      return data.stream_url || data.url || '';
+    }
+
+    async function initAudiusHost() {
+      try {
+        const res = await fetch('https://api.audius.co');
+        const json = await res.json();
+        if (json && Array.isArray(json.data) && json.data.length > 0) {
+          audiusHost = json.data[0];
+        }
+      } catch (_) {}
+    }
+
+    function formatCount(n) {
+      if (!n || isNaN(n)) return 'Populer';
+      if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.', ',') + ' jt pemutaran';
+      if (n >= 1000) return Math.round(n / 1000) + ' rb x ditonton';
+      return n + ' pemutaran';
+    }
+
+    async function fetchAudiusTracks(query, isTrending = false) {
+      if (!ARYA_API_CONFIG.enableBuiltInFallback) return [];
+      try {
+        const endpoint = isTrending
+          ? `${audiusHost}/v1/tracks/trending?genre=Electronic&limit=10&app_name=AryaMusic`
+          : `${audiusHost}/v1/tracks/search?query=${encodeURIComponent(query)}&limit=10&app_name=AryaMusic`;
+        const res = await fetch(endpoint);
+        if (!res.ok) return [];
+        const json = await res.json();
+        const list = json.data || [];
+        return list.map(t => ({
+          id: 'aud_' + t.id,
+          title: t.title || 'DJ Remix',
+          artist: (t.user && t.user.name) ? t.user.name : 'DJ Producer',
+          artwork: (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || makeArtSVG(t.title, '#1e1b4b', '#09090b'),
+          streamUrl: `${audiusHost}/v1/tracks/${t.id}/stream?app_name=AryaMusic`,
+          source: 'FULL',
+          explicit: false,
+          views: formatCount(t.play_count),
+          mood: (t.mood || 'Remix')
+        }));
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function fetchItunesJSONP(query) {
+      if (!ARYA_API_CONFIG.enableBuiltInFallback) return Promise.resolve([]);
+      return new Promise(resolve => {
+        const cbName = 'aryaItunesCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          resolve([]);
+        }, 6500);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = data => {
+          cleanup();
+          const results = (data && data.results) || [];
+          const mapped = results
+            .filter(r => r.previewUrl)
+            .map(r => ({
+              id: 'it_' + r.trackId,
+              title: r.trackName || 'Lagu Pop',
+              artist: r.artistName || 'Artis',
+              artwork: (r.artworkUrl100 || '').replace('100x100bb', '500x500bb') || makeArtSVG(r.trackName, '#3f3f46', '#09090b'),
+              streamUrl: r.previewUrl,
+              source: '30s',
+              explicit: r.trackExplicitness === 'explicit',
+              views: r.primaryGenreName || 'Pop Indonesia',
+              mood: 'Senang'
+            }));
+          resolve(mapped);
+        };
+
+        script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&country=id&limit=10&callback=${cbName}`;
+        script.onerror = () => {
+          cleanup();
+          resolve([]);
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    async function unifiedSearch(query) {
+      const q = (query || '').trim();
+      if (!q) return [];
+      const [customRes, audiusRes, itunesRes] = await Promise.all([
+        fetchFromCustomServer(q),
+        fetchAudiusTracks(q, false),
+        fetchItunesJSONP(q)
+      ]);
+      const combined = [...customRes, ...audiusRes, ...itunesRes];
+      return settings.hideExplicit ? combined.filter(t => !t.explicit) : combined;
+    }
+
+    // =========================================================================
+    // RENDERING HELPERS
+    // =========================================================================
+    function isTrackLiked(id) {
+      return likedTracks.some(t => t.id === id);
+    }
+
+    function filterByMood(list) {
+      let filtered = settings.hideExplicit ? list.filter(t => !t.explicit) : list;
+      if (activeMood === 'Semua') return filtered;
+      if (activeMood === 'Remix') return filtered.filter(t => t.source === 'FULL' || t.source === 'LOKAL' || /dj|remix/i.test(t.title));
+      return filtered;
+    }
+
+    function renderSkeletons(container, count = 4) {
+      container.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="skeleton-row">
+          <div class="skel-box" style="width:54px;height:54px;flex-shrink:0;"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+            <div class="skel-box" style="width:68%;height:14px;"></div>
+            <div class="skel-box" style="width:45%;height:11px;"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function createTrackRowHTML(track, index) {
+      const active = currentTrack && currentTrack.id === track.id;
+      const playIcon = active
+        ? `<span class="eq-bars ${isPlaying ? '' : 'paused'}"><span></span><span></span><span></span></span>`
+        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+
+      return `
+        <div class="track-row glass-touch ${active ? 'playing' : ''}" data-track-id="${track.id}" data-idx="${index}">
+          <div class="track-thumb">
+            <img src="${track.artwork}" alt="" loading="lazy" />
+          </div>
+          <div class="track-meta">
+            <div class="track-title">${escapeHTML(track.title)}</div>
+            <div class="track-sub-line">
+              ${track.explicit ? '<span class="explicit-badge">E</span>' : ''}
+              <span class="mini-badge">${track.source}</span>
+              <span>${escapeHTML(track.artist)} &bull; ${escapeHTML(track.views || '')}</span>
+            </div>
+          </div>
+          <div class="track-controls">
+            <button class="more-btn" data-more-id="${track.id}" aria-label="Menu lagu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="5" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="12" cy="19" r="1.8" />
+              </svg>
+            </button>
+            <button class="circle-play-btn" data-play-id="${track.id}" aria-label="Putar">
+              ${playIcon}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function bindTrackContainer(container, list) {
+      container.innerHTML = list.map((t, i) => createTrackRowHTML(t, i)).join('');
+      container.querySelectorAll('.track-row').forEach(row => {
+        row.addEventListener('click', e => {
+          const moreBtn = e.target.closest('[data-more-id]');
+          const trackId = row.dataset.trackId;
+          const track = list.find(item => item.id === trackId);
+          if (!track) return;
+
+          if (moreBtn) {
+            e.stopPropagation();
+            openTrackMenu(track);
+            return;
+          }
+          playFromList(list, list.findIndex(item => item.id === trackId));
+        });
+      });
+    }
+
+    function renderHome() {
+      const spotlightRow = document.getElementById('spotlightRow');
+      const remixList = document.getElementById('remixList');
+      const mixList = document.getElementById('mixList');
+
+      const combinedRemix = filterByMood([...localTracks, ...homeRemixTracks]);
+      const combinedMix = filterByMood(homeMixTracks);
+      const spotlights = [...localTracks.slice(0, 2), ...homeRemixTracks.slice(0, 3), ...homeMixTracks.slice(0, 3)].slice(0, 6);
+
+      spotlightRow.innerHTML = spotlights.map(t => {
+        const active = currentTrack && currentTrack.id === t.id;
+        return `
+          <div class="spotlight-card glass-touch ${active ? 'playing' : ''}" data-spot-id="${t.id}">
+            <div class="spotlight-art-wrap">
+              <img src="${t.artwork}" alt="" loading="lazy" />
+              <span class="source-tag">${t.source}</span>
+            </div>
+            <div class="spotlight-title">${escapeHTML(t.title)}</div>
+            <div class="spotlight-sub">${escapeHTML(t.artist)}</div>
+          </div>
+        `;
+      }).join('');
+
+      spotlightRow.querySelectorAll('.spotlight-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const idx = spotlights.findIndex(x => x.id === card.dataset.spotId);
+          if (idx >= 0) playFromList(spotlights, idx);
+        });
+      });
+
+      bindTrackContainer(remixList, combinedRemix.slice(0, 8));
+      bindTrackContainer(mixList, combinedMix.slice(0, 8));
+    }
+
+    function renderLibrary() {
+      const container = document.getElementById('libraryList');
+      let items = [];
+      if (activeLibFilter === 'liked') {
+        items = likedTracks;
+      } else if (activeLibFilter === 'local') {
+        items = localTracks;
+      } else {
+        const map = new Map();
+        [...localTracks, ...likedTracks].forEach(t => map.set(t.id, t));
+        items = Array.from(map.values());
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div style="padding:36px 20px; text-align:center; color:var(--text-secondary); font-size:13.5px;">
+            Belum ada lagu di kategori ini.<br/>Ketuk ikon hati pada lagu atau tambahkan file MP3 dari HP.
+          </div>
+        `;
+        return;
+      }
+      bindTrackContainer(container, items);
+    }
+
+    function renderQueue() {
+      const qContainer = document.getElementById('queueList');
+      document.getElementById('queueCountLabel').textContent = `${currentQueue.length} lagu`;
+      bindTrackContainer(qContainer, currentQueue);
+    }
+
+    // =========================================================================
+    // AUDIO PLAYBACK ENGINE
+    // =========================================================================
+    async function playFromList(list, index) {
+      if (!list || index < 0 || index >= list.length) return;
+      currentQueue = [...list];
+      currentIndex = index;
+      await startTrack(currentQueue[currentIndex]);
+    }
+
+    async function startTrack(track) {
+      if (!track) return;
+      if (currentTrack && currentTrack.id === track.id && audio.src) {
+        togglePlayPause();
+        return;
+      }
+
+      currentTrack = track;
+      isPlaying = false;
+      updatePlayerUI();
+
+      try {
+        let url = track.streamUrl;
+        if (track.needsResolve) {
+          showToast('Memuat stream audio...');
+          url = await resolveCustomStream(track);
+          track.streamUrl = url;
+          track.needsResolve = false;
+        }
+        if (!url) throw new Error('URL kosong');
+
+        audio.src = url;
+        audio.playbackRate = settings.speed;
+        if ('preservesPitch' in audio) audio.preservesPitch = settings.preservePitch;
+        await audio.play();
+        isPlaying = true;
+        recordPlayStats(track);
+        updateAmbientFromImage(track.artwork);
+        updatePlayerUI();
+        syncWakeLock();
+      } catch (err) {
+        isPlaying = false;
+        updatePlayerUI();
+        showToast('Gagal memutar lagu ini. Pemutaran dihentikan.');
+      }
+    }
+
+    function togglePlayPause() {
+      if (!currentTrack) {
+        const fallback = [...localTracks, ...homeRemixTracks, ...homeMixTracks];
+        if (fallback.length > 0) playFromList(fallback, 0);
+        return;
+      }
+      if (audio.paused) {
+        audio.play().then(() => {
+          isPlaying = true;
+          updatePlayerUI();
+          syncWakeLock();
+        }).catch(() => showToast('Tidak dapat melanjutkan pemutaran'));
+      } else {
+        audio.pause();
+        isPlaying = false;
+        updatePlayerUI();
+        syncWakeLock();
+      }
+    }
+
+    function playNext(manual = false) {
+      if (currentQueue.length === 0) return;
+      if (repeatMode === 'one' && !manual) {
+        audio.currentTime = 0;
+        audio.play();
+        return;
+      }
+      let nextIdx = currentIndex + 1;
+      if (isShuffle && currentQueue.length > 1) {
+        nextIdx = Math.floor(Math.random() * currentQueue.length);
+      } else if (nextIdx >= currentQueue.length) {
+        if (repeatMode === 'all' || manual) {
+          nextIdx = 0;
+        } else {
+          isPlaying = false;
+          updatePlayerUI();
+          return;
+        }
+      }
+      currentIndex = nextIdx;
+      startTrack(currentQueue[currentIndex]);
+    }
+
+    function playPrev() {
+      if (currentQueue.length === 0) return;
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return;
+      }
+      let prevIdx = currentIndex - 1;
+      if (prevIdx < 0) prevIdx = currentQueue.length - 1;
+      currentIndex = prevIdx;
+      startTrack(currentQueue[currentIndex]);
+    }
+
+    audio.addEventListener('ended', () => {
+      isPlaying = false;
+      if (stopAfterCurrent) {
+        setSleepTimer(0);
+        updatePlayerUI();
+        showToast('Berhenti di akhir lagu sesuai timer.');
+        return;
+      }
+      if (settings.autoNext) {
+        playNext(false);
+      } else {
+        updatePlayerUI();
+      }
+    });
+
+    audio.addEventListener('error', () => {
+      isPlaying = false;
+      updatePlayerUI();
+      showToast('Stream audio tidak tersedia.');
+    });
+
+    function formatTime(sec) {
+      if (!sec || !isFinite(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    audio.addEventListener('timeupdate', () => {
+      const dur = audio.duration || 0;
+      const cur = audio.currentTime || 0;
+      const pct = dur > 0 ? (cur / dur) * 100 : 0;
+      document.getElementById('miniProgressFill').style.width = `${pct}%`;
+      document.getElementById('npScrubber').value = dur > 0 ? Math.round((cur / dur) * 1000) : 0;
+      document.getElementById('npCurrentTime').textContent = formatTime(cur);
+      document.getElementById('npDuration').textContent = formatTime(dur);
+    });
+
+    // Listening Seconds Counter
+    setInterval(() => {
+      if (isPlaying && !audio.paused) {
+        stats.seconds += 1;
+        if (stats.seconds % 10 === 0) {
+          localStorage.setItem('arya_stats_v2', JSON.stringify(stats));
+          updateStatsUI();
+        }
+      }
+    }, 1000);
+
+    function recordPlayStats(track) {
+      stats.plays += 1;
+      if (track.source === 'LOKAL') stats.localPlays += 1;
+      else if (track.source === 'FULL') stats.remixPlays += 1;
+      else stats.popPlays += 1;
+      localStorage.setItem('arya_stats_v2', JSON.stringify(stats));
+
+      recentTracks = [track, ...recentTracks.filter(t => t.id !== track.id)].slice(0, 12);
+      localStorage.setItem('arya_recent_v2', JSON.stringify(recentTracks));
+      updateStatsUI();
+    }
+
+    function updatePlayerUI() {
+      const art = currentTrack ? currentTrack.artwork : makeArtSVG('AR', '#27272a', '#09090b');
+      const title = currentTrack ? currentTrack.title : 'Pilih lagu untuk diputar';
+      const artist = currentTrack ? `${currentTrack.artist} • ${currentTrack.source}` : 'Arya Music';
+      const liked = currentTrack ? isTrackLiked(currentTrack.id) : false;
+
+      document.getElementById('miniArt').src = art;
+      document.getElementById('miniTitle').textContent = title;
+      document.getElementById('miniArtist').textContent = artist;
+
+      document.getElementById('npArtImg').src = art;
+      document.getElementById('npTitle').textContent = title;
+      document.getElementById('npArtist').textContent = artist;
+      document.getElementById('npArtBox').classList.toggle('is-playing', isPlaying);
+
+      const pauseSVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+      const playSVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      const bigPauseSVG = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+      const bigPlaySVG = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+
+      document.getElementById('btnMiniPlayPause').innerHTML = isPlaying ? pauseSVG : playSVG;
+      document.getElementById('btnNpBigPlay').innerHTML = isPlaying ? bigPauseSVG : bigPlaySVG;
+
+      const heartFill = liked ? '#ef4444' : 'none';
+      const heartStroke = liked ? '#ef4444' : 'currentColor';
+      document.getElementById('btnMiniLike').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="${heartFill}" stroke="${heartStroke}" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+      document.getElementById('btnNpLike').innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="${heartFill}" stroke="${heartStroke}" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
+      renderHome();
+      if (activeTab === 'Koleksi') renderLibrary();
+      renderQueue();
+    }
+
+    function toggleLikeTrack(track) {
+      if (!track) return;
+      const idx = likedTracks.findIndex(t => t.id === track.id);
+      if (idx >= 0) {
+        likedTracks.splice(idx, 1);
+        showToast('Dihapus dari lagu disukai');
+      } else {
+        likedTracks.unshift(track);
+        showToast('Ditambahkan ke lagu disukai');
+      }
+      localStorage.setItem('arya_liked_v2', JSON.stringify(likedTracks));
+      updateStatsUI();
+      updatePlayerUI();
+    }
+
+    // =========================================================================
+    // PROFILE & STATS UI
+    // =========================================================================
+    function updateProfileUI() {
+      document.getElementById('profileAvatarImg').src = profile.avatar || PRESET_AVATARS[0];
+      document.getElementById('profileDisplayName').textContent = profile.name;
+      document.getElementById('profileDisplayBio').textContent = profile.bio;
+      document.getElementById('inputProfileName').value = profile.name;
+      document.getElementById('inputProfileBio').value = profile.bio;
+
+      const row = document.getElementById('presetAvatarsRow');
+      row.innerHTML = PRESET_AVATARS.map((av, i) => `
+        <button class="preset-av-btn ${profile.avatar === av ? 'selected' : ''}" data-av-idx="${i}">
+          <img src="${av}" alt="Avatar ${i + 1}" />
+        </button>
+      `).join('');
+
+      row.querySelectorAll('.preset-av-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          profile.avatar = PRESET_AVATARS[parseInt(btn.dataset.avIdx, 10)];
+          updateProfileUI();
+        });
+      });
+    }
+
+    function updateStatsUI() {
+      document.getElementById('statPlays').textContent = stats.plays;
+      document.getElementById('statMinutes').textContent = Math.floor(stats.seconds / 60);
+      document.getElementById('statLiked').textContent = likedTracks.length;
+      document.getElementById('statLocal').textContent = localTracks.length;
+
+      const total = Math.max(1, stats.remixPlays + stats.popPlays + stats.localPlays);
+      const pRemix = Math.round((stats.remixPlays / total) * 100);
+      const pPop = Math.round((stats.popPlays / total) * 100);
+      const pLocal = Math.round((stats.localPlays / total) * 100);
+
+      document.getElementById('pctRemix').textContent = `${pRemix}%`;
+      document.getElementById('barRemix').style.width = `${pRemix}%`;
+      document.getElementById('pctPop').textContent = `${pPop}%`;
+      document.getElementById('barPop').style.width = `${pPop}%`;
+      document.getElementById('pctLocal').textContent = `${pLocal}%`;
+      document.getElementById('barLocal').style.width = `${pLocal}%`;
+
+      const recList = document.getElementById('recentHistoryList');
+      if (recentTracks.length === 0) {
+        recList.innerHTML = `<div style="padding:18px; text-align:center; color:var(--text-secondary); font-size:13px;">Belum ada riwayat pemutaran.</div>`;
+      } else {
+        bindTrackContainer(recList, recentTracks.slice(0, 6));
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION & INTERACTIONS
+    // =========================================================================
+    function switchTab(tabName) {
+      if (tabName !== 'Pengaturan') previousTab = tabName;
+      activeTab = tabName;
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      const target = document.getElementById('view' + tabName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.tab === tabName);
+      });
+
+      document.getElementById('mainScroll').scrollTop = 0;
+      if (tabName === 'Koleksi') renderLibrary();
+      if (tabName === 'Profil') {
+        updateProfileUI();
+        updateStatsUI();
+      }
+    }
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Header Settings Button -> Separate Pengaturan View
+    document.getElementById('btnHeaderSettings').addEventListener('click', () => {
+      if (activeTab === 'Pengaturan') {
+        switchTab(previousTab || 'Beranda');
+      } else {
+        switchTab('Pengaturan');
+      }
+    });
+
+    document.getElementById('btnBackFromSettings').addEventListener('click', () => {
+      switchTab(previousTab || 'Beranda');
+    });
+
+    // Header Search Toggle & Live Query
+    const headerSearchWrap = document.getElementById('headerSearchWrap');
+    const headerSearchInput = document.getElementById('headerSearchInput');
+    const btnClearHeaderSearch = document.getElementById('btnClearHeaderSearch');
+
+    document.getElementById('btnHeaderSearch').addEventListener('click', () => {
+      const opening = !headerSearchWrap.classList.contains('open');
+      headerSearchWrap.classList.toggle('open', opening);
+      if (opening) {
+        switchTab('Telusuri');
+        setTimeout(() => headerSearchInput.focus(), 120);
+      }
+    });
+
+    let searchDebounce = null;
+    function handleSearchQuery(q) {
+      const clean = q.trim();
+      btnClearHeaderSearch.classList.toggle('visible', clean.length > 0);
+      document.getElementById('btnClearExploreSearch').classList.toggle('visible', clean.length > 0);
+      headerSearchInput.value = q;
+      document.getElementById('exploreSearchInput').value = q;
+
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(async () => {
+        if (!clean) {
+          document.getElementById('exploreResultHeading').textContent = 'Rekomendasi Populer';
+          bindTrackContainer(document.getElementById('exploreList'), [...homeRemixTracks, ...homeMixTracks].slice(0, 12));
+          return;
+        }
+        switchTab('Telusuri');
+        document.getElementById('exploreResultHeading').textContent = `Hasil untuk "${clean}"`;
+        renderSkeletons(document.getElementById('exploreList'), 5);
+        const results = await unifiedSearch(clean);
+        if (results.length === 0) {
+          document.getElementById('exploreList').innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-secondary);">Tidak ditemukan hasil untuk "${escapeHTML(clean)}".</div>`;
+        } else {
+          bindTrackContainer(document.getElementById('exploreList'), results);
+        }
+      }, 360);
+    }
+
+    headerSearchInput.addEventListener('input', e => handleSearchQuery(e.target.value));
+    document.getElementById('exploreSearchInput').addEventListener('input', e => handleSearchQuery(e.target.value));
+    btnClearHeaderSearch.addEventListener('click', () => handleSearchQuery(''));
+    document.getElementById('btnClearExploreSearch').addEventListener('click', () => handleSearchQuery(''));
+
+    document.querySelectorAll('#quickSearchChips .chip').forEach(ch => {
+      ch.addEventListener('click', () => handleSearchQuery(ch.dataset.q));
+    });
+
+    // Mood Filter Chips
+    document.querySelectorAll('#moodChips .chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        document.querySelectorAll('#moodChips .chip').forEach(c => c.classList.remove('active'));
+        ch.classList.add('active');
+        activeMood = ch.dataset.mood;
+        renderHome();
+      });
+    });
+
+    // See All Buttons
+    document.querySelectorAll('[data-seeall]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.seeall;
+        switchTab('Telusuri');
+        document.getElementById('exploreResultHeading').textContent =
+          type === 'remix' ? 'Semua Cover dan Remix' : 'Semua Mix Lagu';
+        bindTrackContainer(
+          document.getElementById('exploreList'),
+          type === 'remix' ? [...localTracks, ...homeRemixTracks] : homeMixTracks
+        );
+      });
+    });
+
+    // Library Filter Chips
+    document.querySelectorAll('#libraryFilterChips .chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        document.querySelectorAll('#libraryFilterChips .chip').forEach(c => c.classList.remove('active'));
+        ch.classList.add('active');
+        activeLibFilter = ch.dataset.lib;
+        renderLibrary();
+      });
+    });
+
+    // File Import Triggers
+    const audioFileInput = document.getElementById('audioFileInput');
+    document.getElementById('btnImportHome').addEventListener('click', () => audioFileInput.click());
+    document.getElementById('btnImportCollection').addEventListener('click', () => audioFileInput.click());
+    audioFileInput.addEventListener('change', e => {
+      saveLocalFiles(e.target.files);
+      audioFileInput.value = '';
+    });
+
+    // Profile Editing
+    document.getElementById('btnToggleEditProfile').addEventListener('click', () => {
+      document.getElementById('profileEditPanel').classList.toggle('open');
+    });
+    document.getElementById('avatarTrigger').addEventListener('click', () => {
+      document.getElementById('profileEditPanel').classList.add('open');
+    });
+    document.getElementById('btnUploadAvatarPhoto').addEventListener('click', () => {
+      document.getElementById('avatarFileInput').click();
+    });
+    document.getElementById('avatarFileInput').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        profile.avatar = reader.result;
+        updateProfileUI();
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('btnSaveProfile').addEventListener('click', () => {
+      profile.name = document.getElementById('inputProfileName').value.trim() || 'Pendengar Arya';
+      profile.bio = document.getElementById('inputProfileBio').value.trim() || 'Menikmati musik setiap hari.';
+      localStorage.setItem('arya_profile_v2', JSON.stringify(profile));
+      updateProfileUI();
+      document.getElementById('profileEditPanel').classList.remove('open');
+      showToast('Profil disimpan');
+    });
+
+    // Settings Event Listeners
+    document.querySelectorAll('#speedPills .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.speed = parseFloat(btn.dataset.speed);
+        applySettings();
+        showToast(`Kecepatan putar: ${settings.speed}x`);
+      });
+    });
+
+    document.getElementById('chkPreservePitch').addEventListener('change', e => {
+      settings.preservePitch = e.target.checked;
+      applySettings();
+    });
+
+    document.getElementById('rangeVolume').addEventListener('input', e => {
+      settings.volume = parseInt(e.target.value, 10);
+      applySettings();
+    });
+
+    document.getElementById('chkAutoNext').addEventListener('change', e => {
+      settings.autoNext = e.target.checked;
+      applySettings();
+    });
+
+    document.querySelectorAll('#sleepPills .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => setSleepTimer(parseInt(btn.dataset.sleep, 10)));
+    });
+
+    document.getElementById('chkWakeLock').addEventListener('change', e => {
+      settings.wakeLock = e.target.checked;
+      applySettings();
+      syncWakeLock();
+    });
+
+    document.querySelectorAll('#themeDots .theme-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        settings.accent = dot.dataset.accent;
+        settings.accentText = dot.dataset.atext;
+        applySettings();
+      });
+    });
+
+    document.getElementById('chkGlassEffect').addEventListener('change', e => {
+      settings.glassEffect = e.target.checked;
+      applySettings();
+    });
+
+    document.getElementById('chkAmbientGlow').addEventListener('change', e => {
+      settings.ambientGlow = e.target.checked;
+      applySettings();
+    });
+
+    document.querySelectorAll('#fontScalePills .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settings.fontScale = parseFloat(btn.dataset.fscale);
+        applySettings();
+      });
+    });
+
+    document.getElementById('inputCustomApiUrl').addEventListener('change', e => {
+      settings.customApiUrl = e.target.value.trim();
+      applySettings();
+      showToast('URL API disimpan');
+    });
+
+    document.getElementById('inputYoutubeApiKey').addEventListener('change', e => {
+      settings.youtubeApiKey = e.target.value.trim();
+      applySettings();
+      showToast('Kunci API disimpan');
+    });
+
+    document.getElementById('chkHideExplicit').addEventListener('change', e => {
+      settings.hideExplicit = e.target.checked;
+      applySettings();
+      renderHome();
+    });
+
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const payload = { settings, profile, stats, likedTracks };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'arya-music-backup.json';
+      a.click();
+      showToast('Cadangan JSON diunduh');
+    });
+
+    document.getElementById('btnImportBackup').addEventListener('click', () => {
+      document.getElementById('backupFileInput').click();
+    });
+
+    document.getElementById('backupFileInput').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.settings) settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings);
+          if (parsed.profile) profile = Object.assign({}, DEFAULT_PROFILE, parsed.profile);
+          if (parsed.likedTracks) likedTracks = parsed.likedTracks;
+          applySettings();
+          updateProfileUI();
+          updateStatsUI();
+          showToast('Cadangan berhasil dipulihkan');
+        } catch (_) {
+          showToast('File cadangan tidak valid');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btnResetSettings').addEventListener('click', () => {
+      settings = Object.assign({}, DEFAULT_SETTINGS);
+      setSleepTimer(0);
+      applySettings();
+      renderHome();
+      showToast('Pengaturan dikembalikan ke default');
+    });
+
+    // Mini-Player & Full-Screen Now Playing Sheet Controls
+    const nowPlayingSheet = document.getElementById('nowPlayingSheet');
+    document.getElementById('miniPlayer').addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      nowPlayingSheet.classList.add('open');
+    });
+    document.getElementById('btnCloseNowPlaying').addEventListener('click', () => {
+      nowPlayingSheet.classList.remove('open');
+    });
+
+    // Swipe-down gesture on Now Playing Sheet
+    let npTouchStartY = 0;
+    nowPlayingSheet.addEventListener('touchstart', e => {
+      if (nowPlayingSheet.scrollTop <= 0) {
+        npTouchStartY = e.touches[0].clientY;
+      } else {
+        npTouchStartY = 0;
+      }
+    }, { passive: true });
+
+    nowPlayingSheet.addEventListener('touchend', e => {
+      if (!npTouchStartY) return;
+      const deltaY = e.changedTouches[0].clientY - npTouchStartY;
+      if (deltaY > 85 && nowPlayingSheet.scrollTop <= 0) {
+        nowPlayingSheet.classList.remove('open');
+      }
+      npTouchStartY = 0;
+    }, { passive: true });
+
+    document.querySelectorAll('.np-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.np-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const isQueue = btn.dataset.npmode === 'queue';
+        document.getElementById('npPlayerPane').style.display = isQueue ? 'none' : 'block';
+        document.getElementById('npQueuePane').style.display = isQueue ? 'block' : 'none';
+      });
+    });
+
+    document.getElementById('btnMiniPlayPause').addEventListener('click', e => {
+      e.stopPropagation();
+      togglePlayPause();
+    });
+    document.getElementById('btnNpBigPlay').addEventListener('click', togglePlayPause);
+    document.getElementById('btnNext').addEventListener('click', () => playNext(true));
+    document.getElementById('btnPrev').addEventListener('click', playPrev);
+
+    document.getElementById('btnMiniLike').addEventListener('click', e => {
+      e.stopPropagation();
+      toggleLikeTrack(currentTrack);
+    });
+    document.getElementById('btnNpLike').addEventListener('click', () => toggleLikeTrack(currentTrack));
+
+    document.getElementById('btnShuffle').addEventListener('click', function () {
+      isShuffle = !isShuffle;
+      this.style.color = isShuffle ? 'var(--accent)' : 'var(--text-primary)';
+      showToast(isShuffle ? 'Mode acak aktif' : 'Mode acak nonaktif');
+    });
+
+    document.getElementById('btnRepeat').addEventListener('click', function () {
+      repeatMode = repeatMode === 'off' ? 'all' : repeatMode === 'all' ? 'one' : 'off';
+      this.style.color = repeatMode === 'off' ? 'var(--text-primary)' : 'var(--accent)';
+      showToast(
+        repeatMode === 'one' ? 'Ulangi 1 lagu' :
+        repeatMode === 'all' ? 'Ulangi semua antrean' : 'Pengulangan mati'
+      );
+    });
+
+    document.getElementById('npScrubber').addEventListener('input', e => {
+      const dur = audio.duration || 0;
+      if (dur > 0) {
+        audio.currentTime = (parseInt(e.target.value, 10) / 1000) * dur;
+      }
+    });
+
+    document.getElementById('btnNpQuickSpeed').addEventListener('click', () => {
+      const cycle = [1, 1.15, 1.25, 0.85];
+      const next = cycle[(cycle.indexOf(settings.speed) + 1) % cycle.length];
+      settings.speed = next;
+      applySettings();
+      showToast(`Tempo: ${next}x`);
+    });
+
+    document.getElementById('btnNpQuickSleep').addEventListener('click', () => {
+      const cycle = [0, 15, 30, -1];
+      const next = cycle[(cycle.indexOf(settings.sleepMinutes) + 1) % cycle.length];
+      setSleepTimer(next);
+    });
+
+    // 16-Bar Live Visualizer (runs only when playing & Now Playing is visible)
+    const visRow = document.getElementById('visualizerRow');
+    visRow.innerHTML = Array.from({ length: 16 }).map(() => '<div class="vis-bar"></div>').join('');
+    const visBars = Array.from(visRow.children);
+
+    function animateVisualizer() {
+      if (isPlaying && nowPlayingSheet.classList.contains('open')) {
+        const t = performance.now() / 140;
+        for (let i = 0; i < visBars.length; i++) {
+          const h = 4 + Math.abs(Math.sin(t + i * 0.65) * Math.cos(t * 0.7 - i * 0.3)) * 22;
+          visBars[i].style.height = `${h.toFixed(1)}px`;
+        }
+      }
+      requestAnimationFrame(animateVisualizer);
+    }
+    requestAnimationFrame(animateVisualizer);
+
+    // 3-Dot Track Context Menu
+    const trackMenuModal = document.getElementById('trackMenuModal');
+    function openTrackMenu(track) {
+      menuTargetTrack = track;
+      document.getElementById('menuTrackTitle').textContent = track.title;
+      document.getElementById('menuTrackArtist').textContent = track.artist;
+      document.getElementById('actDeleteLocal').style.display = track.source === 'LOKAL' ? 'flex' : 'none';
+      trackMenuModal.classList.add('open');
+    }
+
+    trackMenuModal.addEventListener('click', e => {
+      if (e.target === trackMenuModal) trackMenuModal.classList.remove('open');
+    });
+
+    document.getElementById('btnNpMore').addEventListener('click', () => {
+      if (currentTrack) openTrackMenu(currentTrack);
+    });
+
+    document.getElementById('actPlayNow').addEventListener('click', () => {
+      trackMenuModal.classList.remove('open');
+      if (menuTargetTrack) playFromList([menuTargetTrack, ...currentQueue], 0);
+    });
+
+    document.getElementById('actPlayNext').addEventListener('click', () => {
+      trackMenuModal.classList.remove('open');
+      if (!menuTargetTrack) return;
+      currentQueue.splice(Math.max(0, currentIndex + 1), 0, menuTargetTrack);
+      renderQueue();
+      showToast('Akan diputar berikutnya');
+    });
+
+    document.getElementById('actAddQueue').addEventListener('click', () => {
+      trackMenuModal.classList.remove('open');
+      if (!menuTargetTrack) return;
+      currentQueue.push(menuTargetTrack);
+      renderQueue();
+      showToast('Ditambahkan ke antrean');
+    });
+
+    document.getElementById('actToggleLike').addEventListener('click', () => {
+      trackMenuModal.classList.remove('open');
+      toggleLikeTrack(menuTargetTrack);
+    });
+
+    document.getElementById('actDeleteLocal').addEventListener('click', () => {
+      trackMenuModal.classList.remove('open');
+      if (menuTargetTrack && menuTargetTrack.source === 'LOKAL') {
+        deleteLocalTrack(menuTargetTrack.id);
+      }
+    });
+
+    // Liquid Glass Pointer Spotlight & Ripple (60fps passive)
+    document.addEventListener('pointerdown', e => {
+      const target = e.target.closest('.glass-touch');
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      target.style.setProperty('--gx', `${x}px`);
+      target.style.setProperty('--gy', `${y}px`);
+      target.classList.add('is-pressed');
+
+      if (settings.glassEffect) {
+        const ripple = document.createElement('span');
+        ripple.className = 'glass-ripple';
+        const size = Math.max(rect.width, rect.height);
+        ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${x}px`;
+        ripple.style.top = `${y}px`;
+        target.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 580);
+      }
+
+      const release = () => {
+        target.classList.remove('is-pressed');
+        target.removeEventListener('pointerup', release);
+        target.removeEventListener('pointercancel', release);
+        target.removeEventListener('pointerleave', release);
+      };
+      target.addEventListener('pointerup', release);
+      target.addEventListener('pointercancel', release);
+      target.addEventListener('pointerleave', release);
+    }, { passive: true });
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    async function bootstrapApp() {
+      applySettings();
+      updateProfileUI();
+      updateStatsUI();
+
+      renderSkeletons(document.getElementById('remixList'), 4);
+      renderSkeletons(document.getElementById('mixList'), 4);
+
+      await loadLocalTracksFromDB();
+      await initAudiusHost();
+
+      const [customInitial, audiusInitial, itunesInitial] = await Promise.all([
+        fetchFromCustomServer('DJ Remix Viral Indonesia'),
+        fetchAudiusTracks('DJ Remix', true),
+        fetchItunesJSONP('Pop Indonesia Hits')
+      ]);
+
+      homeRemixTracks = [...customInitial, ...audiusInitial];
+      homeMixTracks = itunesInitial.length > 0 ? itunesInitial : audiusInitial.slice(4);
+
+      if (homeRemixTracks.length === 0 && homeMixTracks.length > 0) {
+        homeRemixTracks = homeMixTracks.slice(0, 5);
+      }
+
+      const initialDeck = [...localTracks, ...homeRemixTracks, ...homeMixTracks];
+      if (initialDeck.length > 0 && !currentTrack) {
+        currentTrack = initialDeck[0];
+        currentQueue = initialDeck;
+        currentIndex = 0;
+        updatePlayerUI();
+      } else {
+        renderHome();
+      }
+
+      bindTrackContainer(document.getElementById('exploreList'), initialDeck.slice(0, 12));
+    }
+
+    bootstrapApp();
+  </script>
+</body>
+</html>
